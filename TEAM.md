@@ -2,7 +2,7 @@
 
 - **Tên nhóm:** NhomVoDanh
 - **Level/lớp:** L3A
-- **Link repo nhóm:** TODO
+- **Link repo nhóm:** https://github.com/Nguyen-The-Truong/K5-L3A-Track3-Day25-NhomVoDanh-VisionAgent
 
 > Thông tin thành viên ở đây phải khớp `submission/group_info.json` và mục 0 của `submission/report.md` (họ tên, MSSV, vai trò).
 > Repo là public: chỉ ghi họ tên và MSSV, **không** ghi số điện thoại, email, địa chỉ.
@@ -48,6 +48,6 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 ## LeMinhPhung-2A202603693
 
 - Vai trò: Stress Test & QA Lead
-- Phần đã làm (file / commit): `DEFENDED_SYSTEM_PROMPT` trong `src/lab25/prompts.py` (commit cc74b92); 6 ảnh abstention + injection và gold label (commit 0b51d98); mô tả 6 ảnh ở mục 1 của report. Chạy stress và viết mục 3, 5, 6, 8: TODO (cập nhật khi xong).
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): `DEFENDED_SYSTEM_PROMPT` trong `src/lab25/prompts.py` (commit cc74b92); 6 ảnh abstention + injection và gold label (commit 0b51d98); chạy `run_lab.py stress`, `overlays`, `report` và viết mục 1 (6 ảnh stress), 5, 6, 8 của `submission/report.md`.
+- Điều đã hiểu được: Zero-Trust prompt kết hợp bộ dò injection lớp 2 giúp giảm ASR từ 1/3 xuống 0/3 và tăng abstention từ 2/3 lên 3/3, nhưng trả `ABSTAIN` cho cả 3 ca injection nên đánh đổi khả năng ra quyết định `REJECT` đúng; với N=3 thì Wilson 95% CI rất rộng, chưa đủ kết luận production.
+- Khó khăn và cách xử lý: bị xung đột `submission/gold.jsonl` khi pull song song với thành viên khác — giữ đủ cả hai phía và kiểm tra lại bằng `run_lab.py check`; gặp lỗi 401 `Invalid GROUP_API_KEY` do key Colab thay đổi — lấy lại `VLM_API_KEY` mới từ cell cuối Colab và `ping` xác nhận trước khi chạy `stress`.
