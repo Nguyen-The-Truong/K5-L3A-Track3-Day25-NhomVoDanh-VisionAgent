@@ -38,12 +38,12 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 - Điều đã hiểu được: cách quy đổi và thăm dò quy ước toạ độ box (`norm1000` / `relative01` / `absolute_pixels` × `xyxy` / `yxyx`) bằng mean IoU thay vì đoán trước; quy trình chuẩn bị dữ liệu BYOD sạch PII, xoá EXIF trước khi gán nhãn để SHA-256 và kích thước ảnh khớp với `gold.jsonl`; quy tắc gắn cờ `--handwriting` trên tập `main` và ghi số tiền cụ thể trong `--claim` cho ảnh `invoice`.
 - Khó khăn và cách xử lý: ảnh phiếu giao hàng viết tay ban đầu bị xoay ngang 90° nhưng không có EXIF orientation nên `prepare_images.py` không tự xoay — đã xoay lại đúng chiều trước khi gán nhãn; tập `main` ban đầu thiếu ảnh chữ viết tay nên đã đổi chỗ phiếu viết tay sang `main/pod_01.jpg` và gói hàng trước cửa sang `probe/probe_pod.jpg`; che bổ sung mã QR, SĐT ẩn một phần và số nhà trên `probe_pod.jpg` trước khi commit công khai.
 
-## TranQuocTuan-MSSV
+## TranQuocTuan-2A202603561
 
 - Vai trò: Core Pipeline Lead
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): `src/lab25/overlay.py` — `norm1000_to_pixels`, `draw_overlay` (commit 5af99ca); `enforce_consistency` trong `src/lab25/pipeline.py` (commit 3da5de0); chạy `run_lab.py main` + `overlays` → `predictions_main.jsonl`, `overlays/` (commit 8d77db8); viết mục 4 (Region IoU & Decision), mục 7 (ca chữ viết tay `pod_01`) và mục 2 (Convention Probe, nhận thay Data Lead) của report; điền MSSV (commit 6c8c7af).
+- Điều đã hiểu được: Decision Accuracy và IoU@0.5 đo hai thứ khác nhau — main đạt Decision 2/3 nhưng Strict Joint 0/3, vì cả hai quyết định đúng đều có box sai ("đúng quyết định, sai bằng chứng"), đây là lỗi nguy hiểm nhất của hệ Evidence-First; `enforce_consistency` phải ép mọi đầu ra không có box hợp lệ thành ABSTAIN thay vì tin decision của model; grader tính lại box từ `raw_response` trong trace qua `converter.py`, nên không được sửa box/trace bằng tay và mỗi lần chỉ một máy ghi `raw_traces.jsonl`; với N = 3, Wilson 95% CI rất rộng (2/3 → [0.21, 0.94]) nên kết quả chỉ mang tính minh hoạ.
+- Khó khăn và cách xử lý: phải chờ ảnh main, gold và `converter.py` trước khi chạy main — viết và test `overlay.py`, `enforce_consistency` trước (dùng `box_errors` tạm để test khi `geometry.py` chưa có); endpoint ngrok bị offline (`ERR_NGROK_3200`) khi Colab ngắt kết nối — chẩn đoán bằng header lỗi của ngrok, chờ host chạy lại notebook (key đổi mỗi lần chạy lại cell cấu hình), đồng thời thử tự host dự phòng; nhãn PRED trên overlay bị caption che khi box chạm mép trên — vẽ caption trước rồi cho nhãn né vùng caption; kết quả main kém (IoU tối đa 0.20) — giữ nguyên, không chạy lại để chọn kết quả đẹp, và phân tích nguyên nhân trong report.
 
 ## LeMinhPhung-2A202603693
 

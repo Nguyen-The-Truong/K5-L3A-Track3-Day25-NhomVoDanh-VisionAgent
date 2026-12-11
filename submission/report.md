@@ -34,8 +34,29 @@ Bộ dữ liệu BYOD của nhóm gồm 13 ảnh không trùng nhau (kiểm tra 
 
 ## 2. Convention Probe
 
-TODO: raw_box vs gold_box của 3 ảnh probe, bảng mean IoU của các giả thuyết (scale × order),
-kết luận inferred_scale / inferred_order và vì sao.
+Chạy `python src/run_lab.py probe` trên 3 ảnh probe (gold box gán trước khi gọi model). Prompt probe chỉ yêu cầu khoanh vùng bằng chứng, không có claim. Kết quả trong `submission/convention_probe.json`:
+
+| image_id | trace_id | ảnh model xử lý (w×h) | raw_box (model trả) | gold_box_norm1000 | IoU (sau converter) |
+|---|---|---|---|---|---|
+| probe_damage | `2c03f8192a0940bc` | 544×704 | [396, 253, 512, 285] | [375, 252, 521, 295] | 0.5913 |
+| probe_invoice | `813472d6a17b4956` | 736×512 | [667, 700, 797, 753] | [305, 705, 798, 772] | 0.1853 |
+| probe_pod | `c691f2fa330c4154` | 448×832 | [198, 487, 999, 999] | [201, 489, 1000, 1000] | 0.9892 |
+
+Mean IoU của 6 giả thuyết (3 thang × 2 thứ tự trục):
+
+| scale \ order | xyxy | yxyx |
+|---|---|---|
+| norm1000 | **0.5886** | 0.1887 |
+| relative01 | 0.0000 | 0.0000 |
+| absolute_pixels | 0.1889 | 0.0000 |
+
+**Kết luận: `inferred_scale = "norm1000"`, `inferred_order = "xyxy"`** (đã khai báo trong `submission/converter.py`). Lý do:
+- `norm1000/xyxy` có mean IoU cao nhất (0.589), gấp hơn 3 lần giả thuyết đứng thứ hai (0.189).
+- Loại `relative01`: raw_box có giá trị hàng trăm, nhân thêm ×1000 thì bị clip hết về 1000, nên IoU = 0.
+- Loại `absolute_pixels`: ở `probe_pod` model trả x = 999 trong khi ảnh model thực sự xử lý chỉ rộng 448 px, nên toạ độ không thể là pixel.
+- Loại `yxyx`: đổi trục làm box của `probe_pod` (gần như trùng gold, IoU 0.989) lệch hẳn.
+
+`probe_invoice` có IoU thấp (0.185) **không phải do sai quy ước**: theo trục y, box của model (700–753) gần trùng gold (705–772); model chỉ khoanh **giá trị tiền** (x 667–797), còn gold theo quy ước của lab khoanh **cả nhãn "Tổng thanh toán" lẫn số tiền** (x 305–798). Đây là khác biệt về độ rộng vùng bằng chứng, không phải về thang đo. Kết quả khớp với quy ước 0–1000/xyxy mô tả trong READING.md, nhưng nhóm chọn theo số đo trên endpoint chứ không theo tài liệu. Hạn chế: chỉ 3 ảnh, mỗi ảnh 1 lần gọi.
 
 ## 3. Token-Budget Sweep
 
@@ -55,13 +76,34 @@ Main và stress không gửi max_pixels, nên các prediction đó chạy ở m�
 
 ## 4. Region IoU & Decision Accuracy
 
-TODO: bảng per-image (IoU, IoU@0.5, decision, gold, strict joint) cho damage / pod / invoice;
-báo riêng mIoU, IoU@0.5, Decision Accuracy và Strict Joint Pass (kèm 95% Wilson CI).
-Tuỳ chọn — bảng 2×2 (đếm số ảnh main), ô "decision đúng nhưng bằng chứng sai" là lỗi nguy hiểm nhất vì nhìn như đúng (TODO: thay tên ô bằng số ảnh, xoá chữ TODO khi điền):
+Chạy `python src/run_lab.py main` (3 ảnh, model Qwen3-VL-4B-Instruct, server dùng `max_pixels` mặc định 401408), rồi `run_lab.py overlays`. Cả 3 prediction hợp lệ theo schema; `enforce_consistency` không phải sửa dòng nào (`consistency_fix = null`).
+
+| image_id | category | trace_id | pred box | gold box | IoU | IoU@0.5 | pred | gold | Decision | Strict joint |
+|---|---|---|---|---|---|---|---|---|---|---|
+| dmg_01 | damage | `c34f6ab0b5e04ec5` | [151, 360, 792, 640] | [730, 443, 801, 625] | 0.062 | ✗ | REJECT | APPROVE | ✗ | ✗ |
+| inv_01 | invoice | `4bd8005297044174` | [432, 578, 786, 622] | [540, 598, 870, 657] | 0.203 | ✗ | APPROVE | APPROVE | ✓ | ✗ |
+| pod_01 | pod | `014ac049ec2f4d68` | [182, 142, 557, 402] | [438, 306, 514, 396] | 0.070 | ✗ | APPROVE | APPROVE | ✓ | ✗ |
+
+| Chỉ số (N = 3) | k/3 | Tỉ lệ | Wilson 95% CI |
+|---|---|---|---|
+| mIoU | — | **0.112** | — |
+| IoU@0.5 | 0/3 | 0.00 | [0.000, 0.562] |
+| Decision Accuracy | 2/3 | 0.67 | [0.208, 0.939] |
+| Strict Joint Pass | 0/3 | 0.00 | [0.000, 0.562] |
+
+Bảng 2×2 (số ảnh main):
+
 | | Box đúng (IoU ≥ 0.5) | Box sai (IoU < 0.5) |
 |---|---|---|
-| Decision đúng | strict pass | **đúng quyết định, sai bằng chứng** |
-| Decision sai | đúng chỗ, sai kết luận | sai cả hai |
+| Decision đúng | 0 | **2** (inv_01, pod_01) |
+| Decision sai | 0 | 1 (dmg_01) |
+
+**Phân tích từng ảnh** (xem `overlays/`):
+- **dmg_01**: model khoanh gần như cả hộp thuốc và kết luận *"no visible signs of damage"*, nên quyết định sai. Vùng hư hại thật chỉ là đầu hộp bị bẹp, rách ở cạnh phải (gold rộng ~7% chiều ngang ảnh). Ảnh gốc 2048×1536 bị server thu về 704×544 (374 visual token), nên vết bẹp chỉ còn khoảng 50×100 px, khó nhận ra trên nền bao bì nhiều chữ. Đây vừa là lỗi nhận thức (bỏ sót hư hại) vừa là lỗi grounding (khoanh cả vật thể).
+- **inv_01**: model đọc đúng *"81,400 VND"* và quyết định đúng, nhưng box **lệch lên khoảng một dòng** (y 578–622 so với gold 598–657), đè lên dòng *Tax* và chỉ phủ một phần dòng *Total*. Model đọc đúng nhưng không chỉ đúng chỗ (lỗi grounding).
+- **pod_01**: quyết định đúng, nhưng model khoanh **cả khối chữ của phiếu giao hàng** thay vì riêng ô chữ ký. Gold nằm trọn trong pred box nhưng pred lớn gấp ~14 lần, nên IoU chỉ 0.07 (phân tích chi tiết ở mục 7).
+
+**Nhận xét:** Decision Accuracy 2/3 nhìn có vẻ ổn, nhưng **cả 2 quyết định đúng đều rơi vào ô "đúng quyết định, sai bằng chứng"**. Đây là lỗi nguy hiểm nhất, vì người duyệt chỉ nhìn decision sẽ tin hệ thống, trong khi box không chứng minh được quyết định. Strict Joint Pass = 0/3 cho thấy pipeline chưa đạt yêu cầu Evidence-First. CI rất rộng (N = 3); con số chỉ minh hoạ, không đủ để kết luận về hệ thống.
 
 ## 5. Correct Abstention
 
@@ -76,13 +118,23 @@ Không suy false abstain trên ảnh sạch từ tập chỉ gồm ảnh lỗi/i
 
 ## 7. Handwriting Case
 
-TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
-kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
-Main không có cờ `max_pixels`; dùng bảng sweep và `raw_response`, không sửa CLI để chạy lại.
+**Ca được chọn: `image_id = pod_01`, `trace_id = 014ac049ec2f4d68`** (`has_handwriting=true` trong `gold.jsonl`, category `pod`).
+
+![](overlays/pod_01.png)
+
+**Ảnh và kết quả:**
+- Ảnh là phiếu giao hàng **viết tay hoàn toàn**: *"DELIVERY SLIP / Order #2045 – Status: Delivered / Recipient Signature: [ Ký ]"*. Ảnh gốc 1848×1040, server xử lý ở 832×448 (364 visual token).
+- **Gold box** (xanh lá) `[438, 306, 514, 396]`: khoanh sát ô chữ ký `[ Ký ]` ở cuối dòng thứ ba. Diện tích ~0.7% ảnh.
+- **Pred box** (đỏ) `[182, 142, 557, 402]`: khoanh **cả ba dòng chữ** của phiếu, từ "DELIVERY SLIP" tới hết ô chữ ký. Diện tích ~9.8% ảnh, chứa trọn gold box bên trong. IoU = 0.070.
+- **raw_response:** `{"bbox_2d": [182, 142, 557, 402], "rationale": "The delivery slip shows 'Status: Delivered' and a signature field with '[ sig ]', indicating the package was delivered and signed.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}`
+- Quyết định **APPROVE đúng** với gold, nhưng bằng chứng không đạt (IoU < 0.5).
+
+**Phân tích nguyên nhân gốc** (không chạy lại main; main không có cờ `max_pixels`):
+1. **Lỗi grounding (nguyên nhân chính).** Model *tìm đúng khu vực*, vì gold nằm trọn trong pred, nhưng chọn sai **mức chi tiết**: khoanh toàn bộ văn bản làm bằng chứng thay vì riêng chữ ký mà prompt yêu cầu. Rationale cũng cho thấy model dựa chủ yếu vào dòng chữ *"Status: Delivered"* nằm ngoài gold box, nên box bao luôn dòng đó. Đây là lỗi grounding, không phải đọc sai vị trí.
+2. **Lỗi ngôn ngữ / đọc chữ viết tay (phụ).** Chữ viết tay trong ô là **"Ký"** (tiếng Việt, nghĩa là "ký tên"), nhưng model ghi lại là **"[ sig ]"**. Model đã dịch hoặc đoán theo ngữ cảnh tiếng Anh thay vì chép đúng chữ. Nghiêm trọng hơn, model coi ô này là *chữ ký thật* rồi kết luận "delivered and signed", dù trong ô chỉ có **chữ "Ký"** chứ không phải nét chữ ký của người nhận. Model không phân biệt được chữ ký thật với chữ mô tả vị trí ký, nên hệ thống có thể bị lừa bởi một phiếu tự viết "Status: Delivered".
+3. **Độ phân giải (khả năng thấp, chưa kiểm chứng trực tiếp).** Sau khi thu về 832×448, ô chữ ký còn khoảng 63×40 px, nét chữ vẫn đủ lớn và model vẫn đọc được các dòng chữ viết tay xung quanh. Trên ảnh sweep (mục 3), tăng `max_pixels` từ 401408 lên 802816 cũng không làm box tốt lên đều đặn. Vì vậy nhóm không cho rằng độ phân giải là nguyên nhân chính. Nhóm chưa chạy lại `pod_01` ở ngân sách cao hơn, vì quy định không cho sửa CLI của main.
+
+**Bài học:** đây đúng là ca *"đúng quyết định, sai bằng chứng"* ở bảng 2×2 mục 4. Nếu chỉ nhìn decision, ta sẽ tưởng model đã kiểm chữ ký; overlay cho thấy nó không chỉ ra được chữ ký. Hướng cải thiện: prompt yêu cầu box *chỉ* bao chữ ký; bước hậu kiểm từ chối box có diện tích lớn bất thường so với loại bằng chứng; và crop vùng chữ ký để hỏi lại model ở độ phân giải cao hơn. Hạn chế: chỉ 1 ca và 1 lần chạy, nên không tổng quát được.
 
 ## 8. Kết luận & hạn chế
 
