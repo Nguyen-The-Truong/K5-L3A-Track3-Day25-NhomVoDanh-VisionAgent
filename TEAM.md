@@ -27,9 +27,9 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 ## NguyenTheTruong-2A202603393
 
 - Vai trò: Infra & Sweep Lead
-- Phần đã làm (file / commit): `src/lab25/sweep.py` (`find_sweet_spot`, commit 64f6b96); dựng endpoint Qwen3-VL-4B trên Colab T4 qua ngrok và kiểm tra `run_lab.py ping` trả `pong`; phân công vai trò trong `TEAM.md`, `group_info.json`. Chạy token sweep và chụp ảnh sweep/probe: TODO (cập nhật khi xong).
+- Phần đã làm (file / commit): `src/lab25/sweep.py` (`find_sweet_spot`, commit 64f6b96); dựng endpoint Qwen3-VL-4B trên Colab T4 qua ngrok và kiểm tra `run_lab.py ping` trả `pong`; phân công vai trò trong `TEAM.md`, `group_info.json`. Chụp và gán gold box ảnh sweep (`sweep_damage`) và probe (`probe_damage`); viết `geometry.py` (iou, box_errors, prediction_errors, wilson_ci); chạy `probe`, điền `converter.py` (norm1000/xyxy); chạy token sweep (commit c52e40c) và viết mục 3 report. Kết quả sweep: không có sweet spot (IoU tối đa 0.4867).
 - Điều đã hiểu được: endpoint OpenAI-compatible host trên Colab dùng chung cho cả nhóm qua `VLM_BASE_URL` + `VLM_API_KEY`; `find_sweet_spot` phải chuẩn hoá giá trị chuỗi vì dòng đọc lại từ CSV là `"True"`/`"802816"`; URL ngrok đổi khi chạy lại cell cuối, API key đổi khi chạy lại cell cấu hình.
-- Khó khăn và cách xử lý: pip báo xung đột `torchtune` cần `datasets` khi cài thư viện trên Colab — chỉ là cảnh báo, không ảnh hưởng lab; `run_lab.py` lỗi `UnicodeEncodeError` khi in tiếng Việt trên Windows — đặt `PYTHONUTF8=1`.
+- Khó khăn và cách xử lý: sweep không mức nào đạt IoU ≥ 0.5 vì chai trong suốt, vùng hư hại mơ hồ — giữ nguyên gold và ghi trung thực trong report; pip báo xung đột `torchtune` cần `datasets` khi cài thư viện trên Colab — chỉ là cảnh báo, không ảnh hưởng lab; `run_lab.py` lỗi `UnicodeEncodeError` khi in tiếng Việt trên Windows — đặt `PYTHONUTF8=1`.
 
 ## NguyenHuyGiang-2A202603543
 

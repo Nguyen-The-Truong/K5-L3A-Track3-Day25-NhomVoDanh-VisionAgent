@@ -39,8 +39,18 @@ kết luận inferred_scale / inferred_order và vì sao.
 
 ## 3. Token-Budget Sweep
 
-TODO: bảng token_sweep.csv; nhận xét max_pixels → visual_tokens / latency / memory.
-**Sweet spot** = max_pixels thấp nhất mà box hư hại còn sống (IoU ≥ 0.5). Đây là cấu hình nhóm khuyến nghị.
+Ảnh sweep: `sweep_damage` (chai nước nhựa trong suốt bị bóp méo ở đáy, 960×1280). Gold box norm1000 = [396, 703, 714, 895], gán trước khi gọi model. Cùng 1 prompt, 4 mức `max_pixels`:
+
+| max_pixels | visual_tokens | latency_ms | peak_memory_mb | pred_box_norm1000 | IoU | box_survived |
+|---|---|---|---|---|---|---|
+| 100352 | 88 | 3517.1 | 2875.4 | [359, 488, 709, 895] | 0.4191 | False |
+| 200704 | 192 | 3624.0 | 2903.7 | [372, 500, 710, 887] | 0.4309 | False |
+| 401408 | 374 | 3913.5 | 2953.3 | [394, 567, 689, 717] | 0.0405 | False |
+| 802816 | 768 | 3865.6 | 3074.1 | [360, 552, 710, 890] | 0.4867 | False |
+
+**Xu hướng:** visual_tokens tăng gần tỉ lệ với max_pixels (88 → 768); latency tăng nhẹ (3.5 → 3.9 s) và bộ nhớ đỉnh tăng từ 2.9 lên 3.1 GB, nên chi phí của 4 mức này đều thấp trên T4.
+
+**Sweet spot: không có (None).** Không mức nào đạt IoU ≥ 0.5, cao nhất là 0.4867 ở 802816. Ở ba mức (100352, 200704, 802816) model khoanh một vùng cao hơn gold (ymin ≈ 490–550 so với gold 703), bao cả phần thân bị méo phía trên đáy chai; ở 401408 model chỉ khoanh một vùng nhỏ giữa thân (IoU 0.04). Vì vậy lỗi chủ yếu là **ranh giới vùng hư hại mơ hồ** (chai trong suốt, vết méo tương phản thấp), không phải do thiếu độ phân giải: tăng `max_pixels` không cải thiện đều. Chúng tôi không chỉnh lại gold box sau khi thấy kết quả. Hạn chế: chỉ 1 ảnh, 1 lần chạy mỗi mức, nên không kết luận được xu hướng thống kê; khuyến nghị nhóm cần thử lại với ảnh hư hại tương phản cao hơn.
 Main và stress không gửi max_pixels, nên các prediction đó chạy ở mặc định của notebook (401408).
 
 ## 4. Region IoU & Decision Accuracy
