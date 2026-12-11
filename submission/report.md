@@ -15,7 +15,7 @@
 | Nguyễn Thế Trường | 2A202603393 | Infra & Sweep Lead | Host Colab + ngrok, token sweep, `find_sweet_spot` |
 | Nguyễn Huy Giang | TODO | Data & Probe Lead | Ảnh BYOD, gold box, `geometry.py`, probe, `converter.py` |
 | Trần Quốc Tuấn | 2A202603561 | Core Pipeline Lead | `enforce_consistency`, overlay, chạy main, ca chữ viết tay |
-| Lê Minh Phúc | TODO | Stress Test & QA Lead | `DEFENDED_SYSTEM_PROMPT`, abstention, injection, rà soát report |
+| Lê Minh Phụng | TODO | Stress Test & QA Lead | `DEFENDED_SYSTEM_PROMPT`, abstention, injection, rà soát report |
 
 ## 1. Dataset (BYOD)
 
