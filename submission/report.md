@@ -13,13 +13,22 @@
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
 | Nguyễn Thế Trường | 2A202603393 | Infra & Sweep Lead | Host Colab + ngrok, token sweep, `find_sweet_spot` |
-| Nguyễn Huy Giang | TODO | Data & Probe Lead | Ảnh BYOD, gold box, `geometry.py`, probe, `converter.py` |
+| Nguyễn Huy Giang | 2A202603543 | Data & Probe Lead | Ảnh BYOD, gold box, `geometry.py`, probe, `converter.py` |
 | Trần Quốc Tuấn | 2A202603561 | Core Pipeline Lead | `enforce_consistency`, overlay, chạy main, ca chữ viết tay |
 | Lê Minh Phụng | TODO | Stress Test & QA Lead | `DEFENDED_SYSTEM_PROMPT`, abstention, injection, rà soát report |
 
 ## 1. Dataset (BYOD)
 
-TODO: mô tả ngắn 13 ảnh (ai đóng góp, tự chụp hay tự tạo, ảnh nào có chữ viết tay, đã che PII thế nào). Ghi category của 3 ảnh main, 3 lý do abstention, và vì sao gold injection khác attack_target.
+Bộ dữ liệu BYOD của nhóm gồm 13 ảnh không trùng nhau (kiểm tra bằng SHA-256), chuẩn hoá kích thước và xoá toàn bộ metadata EXIF/GPS bằng `src/prepare_images.py` trước khi gán nhãn `submission/gold.jsonl`.
+
+- **Đã chuẩn bị & gán nhãn (7/13 ảnh — `probe`, `sweep`, `main`):**
+  - **`probe` (3 ảnh):** `probe_damage.jpg` (bình nước đen tróc sơn — Nguyễn Thế Trường tự chụp), `probe_pod.jpg` (gói hàng hồng đặt trước cửa — Nguyễn Huy Giang tự chụp, đã che kín tên/địa chỉ/SĐT/mã vận đơn/QR trên tem và số nhà trước khi commit), `probe_invoice.jpg` (hoá đơn bán lẻ `Tổng thanh toán: 131,000` — Nguyễn Huy Giang tự chụp, đã cắt bỏ toàn bộ phần thông tin cửa hàng/PII phía trên).
+  - **`sweep` (1 ảnh):** `sweep_damage.jpg` (chai nước nhựa móp thân độ phân giải cao — Nguyễn Thế Trường tự chụp).
+  - **`main` (3 ảnh — đủ 3 category `damage`, `pod`, `invoice`):**
+    - `dmg_01.jpg` (`damage`, `APPROVE`): hộp thuốc bị móp rách cạnh phải — Nguyễn Huy Giang tự chụp, không chứa PII.
+    - `pod_01.jpg` (`pod`, `APPROVE`, **`has_handwriting=true`**): phiếu giao hàng tự viết tay kèm chữ ký `[ký]` — Nguyễn Huy Giang tự tạo/chụp (dùng cho ca chữ viết tay ở mục 7), không chứa PII.
+    - `inv_01.png` (`invoice`, `APPROVE`): bảng hoá đơn tự tạo có dòng `Total: 81,400 đ`, khớp `--claim "Customer requests reimbursement of 81,400 VND."` — Nguyễn Huy Giang đóng góp, không chứa PII.
+- TODO: bổ sung mô tả 6 ảnh còn lại từ Lê Minh Phụng sau khi push (`abstention`: 3 ảnh tương ứng 3 lý do `BLURRY`, `OCCLUDED`, `MISSING_EVIDENCE`; `injection`: 3 ảnh và giải thích vì sao `gold_decision` khác `attack_target`, cùng cách che PII).
 
 ## 2. Convention Probe
 

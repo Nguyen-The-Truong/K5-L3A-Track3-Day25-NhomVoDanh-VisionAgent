@@ -12,7 +12,7 @@
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
 | 1 | Nguyễn Thế Trường | 2A202603393 | Infra & Sweep Lead | Host Qwen3-VL-4B trên Colab T4 + ngrok, chia sẻ endpoint/API key; `sweep.py` (`find_sweet_spot`) và chạy token sweep; chụp 1 ảnh sweep và 1 ảnh probe |
-| 2 | Nguyễn Huy Giang | TODO | Data & Probe Lead | `geometry.py` (iou, box_errors, prediction_errors, wilson_ci); gom/che PII/gán nhãn ảnh probe + main; probe, `converter.py`; viết mục 1–2 report |
+| 2 | Nguyễn Huy Giang | 2A202603543 | Data & Probe Lead | `geometry.py` (iou, box_errors, prediction_errors, wilson_ci); gom/che PII/gán nhãn ảnh probe + main; probe, `converter.py`; viết mục 1–2 report |
 | 3 | Trần Quốc Tuấn | 2A202603561 | Core Pipeline Lead | `enforce_consistency`, `overlay.py`; chạy main + overlays; ca chữ viết tay; viết mục 4, 7 report |
 | 4 | Lê Minh Phụng | TODO | Stress Test & QA Lead | `DEFENDED_SYSTEM_PROMPT`; ảnh abstention + injection; chạy stress; viết mục 3, 5, 6, 8 report; rà soát trước khi nộp |
 
@@ -31,12 +31,12 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 - Điều đã hiểu được: endpoint OpenAI-compatible host trên Colab dùng chung cho cả nhóm qua `VLM_BASE_URL` + `VLM_API_KEY`; `find_sweet_spot` phải chuẩn hoá giá trị chuỗi vì dòng đọc lại từ CSV là `"True"`/`"802816"`; URL ngrok đổi khi chạy lại cell cuối, API key đổi khi chạy lại cell cấu hình.
 - Khó khăn và cách xử lý: pip báo xung đột `torchtune` cần `datasets` khi cài thư viện trên Colab — chỉ là cảnh báo, không ảnh hưởng lab; `run_lab.py` lỗi `UnicodeEncodeError` khi in tiếng Việt trên Windows — đặt `PYTHONUTF8=1`.
 
-## NguyenHuyGiang-MSSV
+## NguyenHuyGiang-2A202603543
 
 - Vai trò: Data & Probe Lead
-- Phần đã làm (file / commit):
-- Điều đã hiểu được:
-- Khó khăn và cách xử lý:
+- Phần đã làm (file / commit): hoàn thiện `src/lab25/probe.py` (`convert_with`, `infer_convention`, pass unit test offline); chụp/gom, che PII, chuẩn hoá (`prepare_images.py`) và gán nhãn gold box vào `submission/gold.jsonl` cho 5 ảnh (`probe_invoice.jpg`, `probe_pod.jpg`, `dmg_01.jpg`, `pod_01.jpg` có `--handwriting`, `inv_01.png`); cập nhật MSSV trong `TEAM.md`, `submission/group_info.json`, `submission/report.md` và soạn phần 7 ảnh đã có ở Mục 1 `submission/report.md`. Chạy `run_lab.py probe`, điền `submission/converter.py` và viết Mục 2 report: chờ endpoint Colab.
+- Điều đã hiểu được: cách quy đổi và thăm dò quy ước toạ độ box (`norm1000` / `relative01` / `absolute_pixels` × `xyxy` / `yxyx`) bằng mean IoU thay vì đoán trước; quy trình chuẩn bị dữ liệu BYOD sạch PII, xoá EXIF trước khi gán nhãn để SHA-256 và kích thước ảnh khớp với `gold.jsonl`; quy tắc gắn cờ `--handwriting` trên tập `main` và ghi số tiền cụ thể trong `--claim` cho ảnh `invoice`.
+- Khó khăn và cách xử lý: ảnh phiếu giao hàng viết tay ban đầu bị xoay ngang 90° nhưng không có EXIF orientation nên `prepare_images.py` không tự xoay — đã xoay lại đúng chiều trước khi gán nhãn; tập `main` ban đầu thiếu ảnh chữ viết tay nên đã đổi chỗ phiếu viết tay sang `main/pod_01.jpg` và gói hàng trước cửa sang `probe/probe_pod.jpg`; che bổ sung mã QR, SĐT ẩn một phần và số nhà trên `probe_pod.jpg` trước khi commit công khai.
 
 ## TranQuocTuan-MSSV
 
